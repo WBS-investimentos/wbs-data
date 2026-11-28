@@ -446,7 +446,7 @@ class SqlEditor(QPlainTextEdit):
             err = QTextEdit.ExtraSelection()
             err.format.setUnderlineStyle(QTextCharFormat.WaveUnderline)
             err.format.setUnderlineColor(QColor(theme.c("red")))
-            err.format.setBackground(QColor(theme.c("err_bg")))
+            err.format.setBackground(theme.qcolor(theme.c("err_bg")))
             c = QTextCursor(self.document())
             c.setPosition(min(self.error_range[0], len(self.toPlainText())))
             c.setPosition(min(self.error_range[1], len(self.toPlainText())), QTextCursor.KeepAnchor)

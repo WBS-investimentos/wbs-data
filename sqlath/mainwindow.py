@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import __version__, anim, cores, theme
+from .alert import show_alert
 from .dialogs import ConnectionDialog, StdSqlDialog, StructureDialog
 from .drivers import get_driver
 from .editor import SqlEditor
@@ -500,6 +501,7 @@ class SqlTab(QWidget):
     def _on_connected(self, name, version):
         self.connecting = False
         self.log(f"Conectado em {name}" + (f" (servidor {version})" if version else ""))
+        show_alert(self, "S", f"Conectado em {name}")
         self._update_tx()
 
     def _update_tx(self):
@@ -709,6 +711,7 @@ class SqlTab(QWidget):
         if ctx == "connect":
             self.connecting = False
             self.log(f"Falha ao conectar:\n{msg}", error=True)
+            show_alert(self, "F", f"Falha ao conectar em {self.profile.name}" if self.profile else "Falha ao conectar")
             self.out_tabs.setCurrentWidget(self.messages)
             s = self.session
             self.session = None
@@ -717,12 +720,15 @@ class SqlTab(QWidget):
                 s.deleteLater()
         else:
             self.log(f"Erro em {ctx}:\n{msg}", error=True)
+            if ctx == "commit":
+                show_alert(self, "F", "Falha no commit")
             self.out_tabs.setCurrentWidget(self.messages)
         self._update_tx()
 
     def _on_call_done(self, tag, _):
         if tag == "commit":
             self.log("COMMIT efetuado.")
+            show_alert(self, "S", "Commit efetuado")
             self.last_status = "Commit efetuado"
         elif tag == "rollback":
             self.log("ROLLBACK efetuado.")
