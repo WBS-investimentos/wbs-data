@@ -1,14 +1,16 @@
 """Aviso no topo da janela: o mesmo alert do WBS (`src/components/pop-up/alert.tsx`).
 
-Caixa na cor da superfície, centralizada no topo, que entra subindo 30px com fade, fica
-DURATION_MS na tela enquanto um contorno colorido se preenche em volta dela e sai do mesmo
-jeito que entrou. Tudo pintado à mão (sem widgets filhos), assim a opacidade vem do próprio
-QPainter e não precisa de QGraphicsEffect.
+Caixa na cor da superfície, no canto superior direito (no WBS fica no meio), que entra
+subindo 30px com fade, fica DURATION_MS na tela enquanto um contorno colorido se preenche
+em volta dela e sai do mesmo jeito que entrou. Tudo pintado à mão (sem widgets filhos),
+assim a opacidade vem do próprio QPainter e não precisa de QGraphicsEffect.
 """
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from . import theme
@@ -16,6 +18,7 @@ from . import theme
 DURATION_MS = 5000   # tempo na tela; o contorno se completa nesse mesmo tempo
 ANIM_MS = 300        # entrada e saída
 TOP = 10             # distância do topo da janela
+RIGHT = 16           # distância da borda direita da janela
 SLIDE = 30           # deslocamento vertical das animações
 PAD_X, PAD_Y = 40, 20
 GAP = 10
@@ -100,11 +103,14 @@ class Alert(QWidget):
         host = self.parentWidget()
         fm = QFontMetrics(self._font)
         max_w = max(200, host.width() - 32)
-        text_w = min(fm.horizontalAdvance(self.message), max_w - 2 * PAD_X - ICON - GAP)
+        # largura fracionária arredondada para cima (+2px de folga): com o inteiro de
+        # horizontalAdvance o texto ficava 1px "maior" que a caixa e era cortado com "…"
+        full_w = math.ceil(QFontMetricsF(self._font).horizontalAdvance(self.message)) + 2
+        text_w = min(full_w, max_w - 2 * PAD_X - ICON - GAP)
         self._text_w = text_w
         w = 2 * PAD_X + ICON + GAP + text_w
         h = 2 * PAD_Y + max(fm.height(), ICON)
-        x = (host.width() - w) // 2
+        x = max(0, host.width() - w - RIGHT)
         y = TOP + round(SLIDE * (1 - self._shown))
         self.setGeometry(x, y, w, h)
 
