@@ -187,6 +187,10 @@ class SqlTab(QWidget):
         self.conn_combo.setMinimumWidth(280)
         self.conn_combo.activated.connect(self._combo_changed)
         self.tx_label = QLabel()
+        # textos variáveis (ex.: "TRANSAÇÃO PENDENTE" após UPDATE/DELETE) não podem aumentar a
+        # largura mínima da aba: senão o QMainWindow encolhe a barra lateral (Ctrl+B) sozinho
+        self.banner.setMinimumWidth(1)
+        self.tx_label.setMinimumWidth(1)
         hl.addWidget(QLabel("Banco:"))
         hl.addWidget(self.conn_combo)
         hl.addWidget(self.banner, 1)
@@ -896,6 +900,9 @@ class MainWindow(QMainWindow):
         self._build_actions()
         self.status_conn = QLabel()
         self.status_info = QLabel()
+        # idem para a barra de status: texto longo não pode mudar o tamanho da janela/barra lateral
+        self.status_conn.setMinimumWidth(1)
+        self.status_info.setMinimumWidth(1)
         self.statusBar().addWidget(self.status_conn, 1)
         self.statusBar().addPermanentWidget(self.status_info)
 
