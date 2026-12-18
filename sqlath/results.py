@@ -205,7 +205,15 @@ class ResultView(QWidget):
         btn_csv = QPushButton("Exportar CSV")
         btn_csv.clicked.connect(self.export_csv)
         bar.addWidget(self.filter, 1)
+        btn_copy = QPushButton(theme.icon("copy", "icon"), "Copiar resultado")
+        btn_copy.setToolTip("Copia todo o resultado (respeitando filtro e ordem)")
+        cm = QMenu(btn_copy)
+        cm.addAction("Markdown", lambda: self.copy_all(True))
+        cm.addAction("Texto normal", lambda: self.copy_all(False))
+        btn_copy.setMenu(cm)
+        cm.aboutToShow.connect(lambda: cm.setMinimumWidth(btn_copy.width()))
         bar.addWidget(self.info)
+        bar.addWidget(btn_copy)
         bar.addWidget(btn_csv)
         lay.addLayout(bar)
 
@@ -298,6 +306,27 @@ class ResultView(QWidget):
                 v = self.model.raw(r, c)
                 vals.append("" if v is None else to_display(v).replace("\t", " ").replace("\n", " "))
             lines.append("\t".join(vals))
+        QGuiApplication.clipboard().setText("\n".join(lines))
+
+    def copy_all(self, markdown):
+        """Copia o resultado inteiro (com cabeçalho), na ordem e filtro atuais da grade."""
+        ncol = self.model.columnCount()
+        names = [self.model.columns[c]["name"] for c in range(ncol)]
+        rows = []
+        for i in range(self.proxy.rowCount()):
+            r = self.proxy.mapToSource(self.proxy.index(i, 0)).row()
+            rows.append(["" if self.model.raw(r, c) is None else to_display(self.model.raw(r, c))
+                         for c in range(ncol)])
+        if markdown:
+            def cell(v):
+                return v.replace("|", "\\|").replace("\r", "").replace("\n", "<br>")
+            lines = ["| " + " | ".join(cell(n) for n in names) + " |",
+                     "| " + " | ".join("---" for _ in names) + " |"]
+            lines += ["| " + " | ".join(cell(v) for v in r) + " |" for r in rows]
+        else:
+            def cell(v):
+                return v.replace("\t", " ").replace("\n", " ")
+            lines = ["\t".join(cell(n) for n in names)] + ["\t".join(cell(v) for v in r) for r in rows]
         QGuiApplication.clipboard().setText("\n".join(lines))
 
     def copy_insert(self):

@@ -10,7 +10,7 @@ from PySide6.QtCore import QSettings, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QFont, QIcon, QKeySequence, QPainter, QPixmap, QTextCursor
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDockWidget, QFileDialog,
                                QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QSizePolicy, QSpinBox,
+                               QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox,
                                QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTabWidget, QToolBar,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -227,7 +227,19 @@ class SqlTab(QWidget):
         self.out_tabs.setDocumentMode(True)
         self.messages = QPlainTextEdit()
         self.messages.setReadOnly(True)
-        self.out_tabs.addTab(self.messages, "Mensagens")
+        self.messages_page = QWidget()
+        mlay = QVBoxLayout(self.messages_page)
+        mlay.setContentsMargins(0, 0, 0, 0)
+        mbar = QHBoxLayout()
+        mbar.setContentsMargins(4, 4, 4, 0)
+        btn_clear = QPushButton(theme.icon("trash", "icon"), "Limpar")
+        btn_clear.setToolTip("Apaga o texto do log de mensagens")
+        btn_clear.clicked.connect(self.messages.clear)
+        mbar.addStretch(1)
+        mbar.addWidget(btn_clear)
+        mlay.addLayout(mbar)
+        mlay.addWidget(self.messages)
+        self.out_tabs.addTab(self.messages_page, "Mensagens")
         self.history_panel = HistoryPanel(self)
         self.out_tabs.addTab(self.history_panel, theme.icon("history", "icon"), "Histórico")
         # resultado à esquerda, gráfico de tempos das execuções à direita
@@ -640,7 +652,7 @@ class SqlTab(QWidget):
         if info["error"]:
             self.log(f"ERRO ({ms}):\n{info['error']}\n» {_preview(info['sql'])}", error=True)
             (self._exec_editor or self.editor).mark_error(info["start"], info["end"])
-            self.out_tabs.setCurrentWidget(self.messages)
+            self.out_tabs.setCurrentWidget(self.messages_page)
             self.last_status = "Erro na execução"
             return
         if self.last_view is not None:
@@ -666,7 +678,7 @@ class SqlTab(QWidget):
             self.log(msg)
             self.last_status = msg
             if not self.result_views:
-                self.out_tabs.setCurrentWidget(self.messages)
+                self.out_tabs.setCurrentWidget(self.messages_page)
 
     def _on_script_done(self, summary):
         self.running = False
@@ -716,7 +728,7 @@ class SqlTab(QWidget):
             self.connecting = False
             self.log(f"Falha ao conectar:\n{msg}", error=True)
             show_alert(self, "F", f"Falha ao conectar em {self.profile.name}" if self.profile else "Falha ao conectar")
-            self.out_tabs.setCurrentWidget(self.messages)
+            self.out_tabs.setCurrentWidget(self.messages_page)
             s = self.session
             self.session = None
             if s:
@@ -726,7 +738,7 @@ class SqlTab(QWidget):
             self.log(f"Erro em {ctx}:\n{msg}", error=True)
             if ctx == "commit":
                 show_alert(self, "F", "Falha no commit")
-            self.out_tabs.setCurrentWidget(self.messages)
+            self.out_tabs.setCurrentWidget(self.messages_page)
         self._update_tx()
 
     def _on_call_done(self, tag, _):
